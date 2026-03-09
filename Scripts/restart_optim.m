@@ -35,7 +35,7 @@ ParmVecx  = [ ParmVecx(1:evno,:); zeros(n_mo_st+5,nparm) ];
 
 % --- Now call optimisation again. ---
 fprintf(' <restart_optim>: about to restart the optimisation \n');
-save NStoSim_reco CostRecs ParmVecx Supp_Facx TimeSecs TimsTakn evno
+save -mat NStoSim_reco.mat CostRecs ParmVecx Supp_Facx TimeSecs TimsTakn evno
 fms_options = optimset('MaxFunEvals',n_mo_st); % Max. number of evaluations
 Opt_ParamVec = ... 
 fminsearch(@(x) SysCost_Eval(Supply_CA,Demand_CA,Storz,CostElems,x,NSSm_opts), ...

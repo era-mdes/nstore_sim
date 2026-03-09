@@ -44,7 +44,7 @@ tt               = clock();     % What time is it now?
 TimeSecs         = tt(3)*(24*3600)+tt(4)*3600+tt(5)*60+tt(6);
 TimsTakn(evno,:) = TimeSecs-OldTime_Secs;  % Record how many seconds taken
 % --- Now record the details. ---
-save NStoSim_reco evno CostRecs ParmVecx Supp_Facx TimsTakn TimeSecs
+save -mat NStoSim_reco.mat evno CostRecs ParmVecx Supp_Facx TimsTakn TimeSecs
 % --- Flag progress to the user. ---
 fprintf('<SysCost_Eval> #%6d:: Cost = £%7.2fbn \n',evno,SysCost/1E9);
 

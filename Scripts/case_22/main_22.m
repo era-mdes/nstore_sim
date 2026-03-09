@@ -96,7 +96,7 @@ RE_costs = RE_cost0 + (RE_cost1-RE_cost0)*(idxp5/nhrs); % Actual RE costs
 DR_pc_pa = 5.0;                   % Discount rate (% / yr)
 CostElems = prep_costs( StoCosts0, Supply, RE_costs, DR_pc_pa );
 
-save base_data Supply_CA Demand_CA Storz NSSm_opts CostElems;
+save -mat base_data.mat Supply_CA Demand_CA Storz NSSm_opts CostElems;
 
 % --- Exercse the standalone function to re-calculate sys cost.
 ParmVec0 = prep_4_evals( );       % Prepare the initial data file & vector

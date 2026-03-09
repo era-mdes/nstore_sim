@@ -40,6 +40,6 @@ CostRecs = zeros(10000,1);     % Record all cost values computed.
 TimsTakn = zeros(10000,1);     % Record all times taken
 tt       = clock();            % What time is it?
 TimeSecs = tt(3)*(24*3600)+tt(4)*3600+tt(5)*60+tt(6);
-save NStoSim_reco evno CostRecs ParmVecx Supp_Facx TimsTakn TimeSecs
+save -mat NStoSim_reco.mat evno CostRecs ParmVecx Supp_Facx TimsTakn TimeSecs
 
 end
