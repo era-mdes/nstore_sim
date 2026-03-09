@@ -15,5 +15,8 @@ Scripts/case_*/*.csv
 Scripts/case_*/*.xlsx
 Scripts/case_*/*.xls
 
+# Generated SVG plots
+Scripts/case_*/*.svg
+
 # Octave/MATLAB auto-saved workspace files
 *.asv
