@@ -26,6 +26,15 @@ function [Xmat, Pmat, Lmat, Dmat, Uvec, Cvec, Svec] =  ...
 %                    NStore_sim( Supply_CA, Demand_CA, Storz, NSSm_opts);
 % ------------------------------------------------------------------------
 
+% --- Delegate to the full C MEX implementation if requested. ---
+% Set NSSm_opts.Use_MEX_full = 1 to replace the entire M loop with C.
+% NStore_sim_c.mex must be on the path (build with build_mex_extensions.m).
+if isfield(NSSm_opts,'Use_MEX_full') && (NSSm_opts.Use_MEX_full == 1)
+   [Xmat, Pmat, Lmat, Dmat, Uvec, Cvec, Svec] = ...
+       NStore_sim_c(Supply_CA, Demand_CA, Storz, NSSm_opts);
+   return;
+end
+
 % --- Initialise the matrices. ---
 nhrs = size(Supply_CA{1},1);            % How many hours in time-series.
 nsto = size(Storz,1);                   % How many stores represented.
