@@ -57,7 +57,7 @@ timtakn = toc;      % Record elapsed time
 fprintf(' Downsampled Demand arrays now created : \n'); pause(0.5);
 fprintf(' Time taken to create these = %7.3f(s)\n\n', timtakn);
 
-save -mat base_data.mat Supply_CA Demand_CA Storz NSSm_opts;
+save base_data Supply_CA Demand_CA Storz NSSm_opts;
 
 
 

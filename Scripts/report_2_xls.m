@@ -1,12 +1,12 @@
 % --- report_2_xls ---
 % This script reports the full set of parameters and trajectories
-% to CSV files. The case may either be drawn from the records from
+% to an EXCEL file. The case may either be drawn from the records from
 % an optimisation or it may simply be a single fixed set of store
 % properties.
 % -----------------------------------------------------------------------
 
 fprintf('\n\n <Report_2_xls> \n');
-fprintf('This script writes a full set of case information to CSV files\n');
+fprintf('This script writes a full set of case information to EXCEL\n');
 fprintf('The case may be based either on ... \n');
 fprintf('(1)  The information present in file <base_data> or \n');
 fprintf('(2)  A specific step in an optimisation process \n');
@@ -44,8 +44,16 @@ else
    igood=0;
 end
 
-% --- Now if we have good data, we write it to CSV files.
+% --- Now if we have good data, we write it to a file.
 if (igood==1)
+   % --- First copy the blank template to where we are.
+   if (exist('NSSm_Report.xlsx','file'))
+      fprintf(' Deleting existing copy of <NSSm_Report.xlsx>\n');
+      !del NSSm_Report.xlsx
+      pause(0.5);                      % Allow time to 
+      fprintf(' Now copying blank template for <NSSm_Report.xlsx>\n');
+      !copy ..\Report_Blank.xlsx NSSm_Report.xlsx
+   end
    % --- Scale up the supply cell-array. ---
    Supply_CA1 = scale_CA(Supply_CA, Supp_Factor);  % Scaled-up supply.
    
@@ -62,31 +70,56 @@ if (igood==1)
    Lvec   = Lmat*ones(NStor,1);
    Dvec   = Dmat*ones(NStor,1);
    Data_D = [ Tvec Lvec Dvec Uvec Cvec Svec ];
-
+   strrng1 = sprintf('A3:H%1d',NStor+2);
+   strrng2 = sprintf('A3:C%1d',nhrs+2);
+   strrng4 = sprintf('A3:F%1d',nhrs+2);
+   if (NStor==1)
+      strrng3 = sprintf('A3:B%d',(nhrs+2));
+   elseif (NStor==2)
+      strrng3 = sprintf('A3:C%d',(nhrs+2));
+   elseif (NStor==3)
+      strrng3 = sprintf('A3:D%d',(nhrs+2));
+   elseif (NStor==4)
+      strrng3 = sprintf('A3:E%d',(nhrs+2));
+   elseif (NStor==5)
+      strrng3 = sprintf('A3:F%d',(nhrs+2));
+   elseif (NStor==6)
+      strrng3 = sprintf('A3:G%d',(nhrs+2));
+   else
+      fprintf(' Unable to handle %3d stores yet \n');
+      disp(' Please break out here: ');  pause;
+   end
+   
    tic;
-   csvwrite('NSSm_Store_Params.csv', DStorz);
-   timtakn = toc;
-   fprintf(' <NSSm_Store_Params.csv> now written:     (%6.2g (s))\n',timtakn);
+   iok = xlswrite('NSSm_Report.xlsx',DStorz,'Store_Params',strrng1);
+   timtakn = toc; 
+   fprintf(' Sheet <Store_Params> now written:        (%6.2g (s))\n',timtakn);  
+   pause(0.5);
    % --- --- Store parameters now written out. ---
    tic;
-   csvwrite('NSSm_Supply_n_Demand.csv', Data_A);
-   timtakn = toc;
-   fprintf(' <NSSm_Supply_n_Demand.csv> now written:  (%6.2g (s))\n',timtakn);
-   % --- --- Supply (normalised) and Demand now written out. ---
+   iok = xlswrite('NSSm_Report.xlsx',Data_A,'Supply_n_Demand',strrng2);
+   timtakn = toc; 
+   fprintf(' Sheet <Supply_n_Demand> now written:     (%6.2g (s))\n',timtakn); 
+   pause(0.5);
+   % --- --- Supply (normalised) and Demand  now written out. ---
    tic;
-   csvwrite('NSSm_Store_Fill_Levels.csv', Data_B);
-   timtakn = toc;
-   fprintf(' <NSSm_Store_Fill_Levels.csv> now written:(%6.2g (s))\n',timtakn);
+   iok = xlswrite('NSSm_Report.xlsx',Data_B,'Store_Fill_Levels',strrng3);
+   timtakn = toc; 
+   fprintf(' Sheet <Store_Fill_Levels> now written:   (%6.2g (s))\n',timtakn);
+   pause(0.5);
    % --- --- Store fill-levels now written out. ---
    tic;
-   csvwrite('NSSm_Store_Power_Levels.csv', Data_C);
-   timtakn = toc;
-   fprintf(' <NSSm_Store_Power_Levels.csv> now written:(%6.2g (s))\n',timtakn);
+   iok = xlswrite('NSSm_Report.xlsx',Data_C,'Store_Power_Levels',strrng3);
+   timtakn = toc; 
+   fprintf(' Sheet <Store_Power_Levels> now written:  (%6.2g (s))\n',timtakn);  
+   pause(0.5);
    % --- --- Store power-levels now written out. ---
    tic;
-   csvwrite('NSSm_Other_Vectors.csv', Data_D);
-   timtakn = toc;
-   fprintf(' <NSSm_Other_Vectors.csv> now written:    (%6.2g (s))\n',timtakn);
+   iok = xlswrite('NSSm_Report.xlsx',Data_D,'Other_Vectors',strrng4);
+   timtakn = toc; 
+   fprintf(' Sheet <Other_Vectors  > now written:     (%6.2g (s))\n',timtakn);
+   pause(0.5);
    % --- --- The remaining "other vectors" now written out. ---
 
+   
 end

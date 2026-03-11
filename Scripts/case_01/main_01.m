@@ -65,16 +65,16 @@ fprintf(' Downsampled Demand arrays now created : \n'); pause(0.5);
 
 % --- Now set up the array of basic storage costs ... StoCosts0.
 %     Each row corresponds to a diferent store and contains ... 
-%     * Input Power CapEx         (ï¿½/kW(e))
-%     * Output Power CapEx        (ï¿½/kW(e))
-%     * Storage Energy CapEx      (ï¿½/kWh(e) (output equivalent))
+%     * Input Power CapEx         (£/kW(e))
+%     * Output Power CapEx        (£/kW(e))
+%     * Storage Energy CapEx      (£/kWh(e) (output equivalent))
 %     * Input Power OpEx          (%/year) ... based on Input Power CapEx
 %     * Output Power OpEx         (%/year) ... based on Output Power CapEx
 %     * Storage Power OpEx        (%/year) ... based on Storage Enrgy CapEx
 %     * Nominal lifetime (Input power)      (years)
 %     * Nominal lifetime (Output power)     (years)
 %     * Nominal lifetime (Storage unit)     (years)
-%     * NPV of energy deficit     (ï¿½/MWh) (multiplies drop in store fill)
+%     * NPV of energy deficit     (£/MWh) (multiplies drop in store fill)
 % --- Note that we do not vary costs depending on usage. ---
 StoCosts0=[333.0 315.0 0.728  1.5 1.5 1.5  20 20 100  60];  % H2 in caverns
            
@@ -86,13 +86,13 @@ RE_costs = RE_cost0 + (RE_cost1-RE_cost0)*(idxp5/nhrs); % Actual RE costs
 DR_pc_pa = 5.0;                   % Discount rate (% / yr)
 CostElems = prep_costs( StoCosts0, Supply, RE_costs, DR_pc_pa );
 
-save -mat base_data.mat Supply_CA Demand_CA Storz NSSm_opts CostElems;
+save base_data Supply_CA Demand_CA Storz NSSm_opts CostElems;
 
 % --- Exercse the standalone function to re-calculate sys cost.
 ParmVec0 = prep_4_evals( );       % Prepare the initial data file & vector
 SysCost = ...
  SysCost_Eval(Supply_CA, Demand_CA, Storz, CostElems, ParmVec0, NSSm_opts);
-fprintf(' The starting point for SysCost was %8.2f(ï¿½bn)\n', SysCost/1E9);
+fprintf(' The starting point for SysCost was %8.2f(£bn)\n', SysCost/1E9);
 
 % --- Now call optimisation. ---
 fprintf(' <main_01>: about to call the optimisation \n');
@@ -103,121 +103,8 @@ Opt_ParamVec = ...
 fminsearch(@(x) SysCost_Eval(Supply_CA,Demand_CA,Storz,CostElems,x,NSSm_opts), ...
            ParmVec0,fms_options);
 
-% --- At the end of it all, display the answer and save trajectory plots. ---
-fprintf('Optimisation complete\n');
-
-% --- Load optimisation records and find best result. ---
-load NStoSim_reco.mat
-indx      = (1:evno).';
-CostVec   = CostRecs(indx);
-SuppFctr  = Supp_Facx(indx);
-[~,ibstc] = min(CostVec);
-Supp_FacX = SuppFctr(ibstc);
-ParamVec_X = (ParmVecx(ibstc,:)).';
-fprintf(' Best evaluation: #%d,  NPV cost = %.2f (GBP bn)\n', ...
-        ibstc, CostVec(ibstc)/1E9);
-fprintf(' Over-generation factor: %.5f\n', Supp_FacX);
-
-% --- Re-run simulation at best parameter set to get full trajectories. ---
-StorzT     = params_2_storz(Storz, ParamVec_X);
-Supply_CA1 = scale_CA(Supply_CA, Supp_FacX);
-[InE, OutE, Del_Fill, Xmat, Pmat, Lmat, Dmat, Uvec, Cvec, Svec] = ...
-        energy_thru(Supply_CA1, Demand_CA, StorzT, NSSm_opts);
-
-NSto = size(StorzT, 1);
-nhrs = size(Xmat, 1);
-indxT = (1:nhrs).';
-
-% --- Helper: save current figure as SVG then close it. ---
-function save_svg(fname)
-   print(gcf, fname, '-dsvg');
-   fprintf(' Saved: %s\n', fname);
-   close(gcf);
-end
-
-% --- Plot 1: optimisation cost history. ---
-figure('visible','off');
-subplot(2,1,1);
-plot(indx, CostVec/1E9); grid on;
-title('System cost vs. evaluation number');
-xlabel('Evaluation number ->'); ylabel('NPV cost (GBP bn) ->');
-subplot(2,1,2);
-plot(indx, TimsTakn(1:evno)); grid on;
-title('Computation time per evaluation');
-xlabel('Evaluation number ->'); ylabel('Time (s) ->');
-save_svg('plot_optimisation_cost.svg');
-
-% --- Plots 2+: per-store fill level and power. ---
-for iSto = 1:NSto
-   figure('visible','off');
-   subplot(2,1,1);
-   plot(indxT, Xmat(:,iSto)); grid on;
-   xlabel('Time (hrs) ->'); ylabel('Fill level (GWh) ->');
-   title(sprintf('Fill level of store #%d vs. time', iSto));
-   subplot(2,1,2);
-   plot(indxT, Pmat(:,iSto)); grid on;
-   xlabel('Time (hrs) ->'); ylabel('Power (GW) ->');
-   title(sprintf('Power into store #%d vs. time', iSto));
-   save_svg(sprintf('plot_store_%d_fill_power.svg', iSto));
-end
-
-% --- Plot: storage input losses. ---
-Lvec = Lmat * ones(NSto,1);
-figure('visible','off');
-subplot(2,1,1);
-plot(indxT, cumsum(Lvec)); grid on;
-xlabel('Time (hrs) ->'); ylabel('Cumulative input losses (GWh) ->');
-title('Cumulative losses at storage input vs. time');
-subplot(2,1,2);
-plot(indxT, Lvec); grid on;
-xlabel('Time (hrs) ->'); ylabel('Hourly loss rate (GW) ->');
-title('Hourly losses at storage input vs. time');
-save_svg('plot_storage_input_losses.svg');
-
-% --- Plot: self-discharge losses. ---
-Dvec = Dmat * ones(NSto,1);
-figure('visible','off');
-subplot(2,1,1);
-plot(indxT, cumsum(Dvec)); grid on;
-xlabel('Time (hrs) ->'); ylabel('Cumulative losses (GWh) ->');
-title('Cumulative self-discharge losses vs. time');
-subplot(2,1,2);
-plot(indxT, Dvec); grid on;
-xlabel('Time (hrs) ->'); ylabel('Hourly loss rate (GW) ->');
-title('Hourly self-discharge losses vs. time');
-save_svg('plot_self_discharge_losses.svg');
-
-% --- Plot: unmet demand. ---
-figure('visible','off');
-subplot(2,1,1);
-plot(indxT, cumsum(Uvec)); grid on;
-xlabel('Time (hrs) ->'); ylabel('Cumulative unmet demand (GWh) ->');
-title('Cumulative unmet demand vs. time');
-subplot(2,1,2);
-plot(indxT, Uvec); grid on;
-xlabel('Time (hrs) ->'); ylabel('Hourly unmet demand (GW) ->');
-title('Hourly unmet demand vs. time');
-save_svg('plot_unmet_demand.svg');
-
-% --- Plot: curtailed energy. ---
-figure('visible','off');
-subplot(2,1,1);
-plot(indxT, cumsum(Cvec)); grid on;
-xlabel('Time (hrs) ->'); ylabel('Curtailed energy (GWh) ->');
-title('Cumulative curtailed energy vs. time');
-subplot(2,1,2);
-plot(indxT, Cvec); grid on;
-xlabel('Time (hrs) ->'); ylabel('Curtailed power (GW) ->');
-title('Curtailed power vs. time');
-save_svg('plot_curtailed_energy.svg');
-
-% --- Plot: system slack. ---
-figure('visible','off');
-plot(indxT, Svec); grid on;
-xlabel('Time (hrs) ->'); ylabel('Slack (GW) ->');
-title('System slack vs. time');
-save_svg('plot_slack.svg');
-
-fprintf('\nAll trajectory plots saved as SVG in current directory.\n');
+% --- At the end of it all, display the answer. Use <monitor> ---
+fprintf('Optimisation complete');
+monitor
 
     

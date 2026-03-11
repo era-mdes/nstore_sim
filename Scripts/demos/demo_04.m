@@ -53,7 +53,7 @@ Demand_CA  = make_DS_arrays(Demand,Storz(:,10),1); % Create Demand Cell_Arr
 fprintf(' Downsampled Demand arrays now created : \n'); pause(0.5);
 % disp(' Now PAUSED after demand side cell-array created : '); pause
 
-save -mat base_data.mat Supply_CA Demand_CA Storz NSSm_opts;
+save base_data Supply_CA Demand_CA Storz NSSm_opts;
 
 % === Everything above is just setting up the problem. 
 % === Now we exercise the simulation to find minimum level of over-supply.
