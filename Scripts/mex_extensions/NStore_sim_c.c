@@ -408,6 +408,10 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
     double *powers_xc = (double*)mxMalloc(nsto * sizeof(double));
     int    *prio_c    = (int*)   mxMalloc(nsto * sizeof(int));
     int    *prio_d    = (int*)   mxMalloc(nsto * sizeof(int));
+    /* pre-allocated per-iteration temporaries (avoids 648k alloc/free pairs) */
+    double *xvec_c_adj  = (double*)mxCalloc(nsto, sizeof(double));
+    double *xvec_d_adj  = (double*)mxCalloc(nsto, sizeof(double));
+    double *xvec_updtd  = (double*)mxMalloc(nsto * sizeof(double));
 
     /* ----- initialise xvec = Storz(:,3) .* Storz(:,8) ----- */
     /* (capacity * initial fill fraction)                       */
@@ -488,8 +492,8 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
         memset(powers,    0, nsto * sizeof(double));
         memset(powers_xc, 0, nsto * sizeof(double));
 
-        double *xvec_c_adj = (double*)mxCalloc(nsto, sizeof(double)); /* xvec_c */
-        double *xvec_d_adj = (double*)mxCalloc(nsto, sizeof(double)); /* xvec_d */
+        memset(xvec_c_adj, 0, nsto * sizeof(double));
+        memset(xvec_d_adj, 0, nsto * sizeof(double));
 
         if (Pnet > 0.0) {
             do_charging(Pnet, xvec_tmp, SCvec, PIvec, effvec, prio_c, nsto, powers);
@@ -503,16 +507,11 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
 
         /* ---- cross-charging (optional) ---- */
         if (xc_ok) {
-            double *xvec_updtd = (double*)mxMalloc(nsto * sizeof(double));
             for (s = 0; s < nsto; s++)
                 xvec_updtd[s] = xvec_tmp[s] + xvec_c_adj[s] + xvec_d_adj[s];
             do_cross_charging(powers, xvec_updtd, Storz, nsto,
                                mvchg, mvdchg, prio_c, prio_d, powers_xc);
-            mxFree(xvec_updtd);
         }
-
-        mxFree(xvec_c_adj);
-        mxFree(xvec_d_adj);
 
         /* ---- Pvec = powers + powers_xc ---- */
         double sumpvc   = 0.0;
@@ -574,5 +573,6 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
     mxFree(xvec_F);    mxFree(NDFills);   mxFree(attrct);
     mxFree(rtevec);    mxFree(mvchg);     mxFree(mvdchg);
     mxFree(powers);    mxFree(powers_xc); mxFree(prio_c);
-    mxFree(prio_d);
+    mxFree(prio_d);    mxFree(xvec_c_adj);mxFree(xvec_d_adj);
+    mxFree(xvec_updtd);
 }
